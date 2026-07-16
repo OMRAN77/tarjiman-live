@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ترجمان لايف - Tarjiman Live | ترجمة صوتية حية</title>
+<meta name="description" content="ترجمة صوتية فورية بكل لغات العالم، تشتغل على أي جهاز - آيفون وأندرويد - by عمران">
+<meta name="theme-color" content="#05060a">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/favicon-32.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --bg:#05060a; --panel:#0d0f16; --panel2:#12151e; --border:#20242f;
+    --purple:#7c3aed; --purple2:#5b21b6; --text:#f4f4f8; --muted:#8b8fa3;
+    --green:#22c55e;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:'Segoe UI',Tahoma,Arial,sans-serif;overscroll-behavior:none;}
+  body{display:flex;flex-direction:column;min-height:100dvh;}
+
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;border-bottom:1px solid var(--border);}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;}
+  .brand img{width:30px;height:30px;border-radius:8px;}
+  .langToggle{display:flex;background:var(--panel2);border:1px solid var(--border);
+    border-radius:999px;overflow:hidden;cursor:pointer;user-select:none;}
+  .langToggle span{padding:6px 14px;font-size:12px;font-weight:700;color:var(--muted);}
+  .langToggle span.active{background:var(--purple);color:#fff;}
+
+  main{flex:1;display:flex;flex-direction:column;align-items:center;
+    padding:24px 16px 8px;gap:18px;max-width:720px;width:100%;margin:0 auto;}
+
+  .hint{color:var(--muted);font-size:15px;text-align:center;}
+
+  .micWrap{position:relative;width:200px;height:200px;display:flex;align-items:center;
+    justify-content:center;}
+  .micCircle{
+    width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--purple) 0%, var(--purple2) 70%);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 8px 40px rgba(124,58,237,.45);
+    transition:transform .15s ease;
+    border:none;
+  }
+  .micCircle:active{transform:scale(.96);}
+  .micCircle svg{width:64px;height:64px;fill:#fff;opacity:.92;}
+  .micCircle.listening{animation:pulse 1.6s ease-out infinite;}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(124,58,237,.55), 0 8px 40px rgba(124,58,237,.45);}
+    70%{box-shadow:0 0 0 26px rgba(124,58,237,0), 0 8px 40px rgba(124,58,237,.45);}
+    100%{box-shadow:0 0 0 0 rgba(124,58,237,0), 0 8px 40px rgba(124,58,237,.45);}
+  }
+  .ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;}
+  .micCircle.processing{opacity:.85;}
+  .procDot{position:absolute;top:8px;left:8px;width:12px;height:12px;border-radius:50%;
+    background:#facc15;display:none;box-shadow:0 0 8px #facc15;}
+  .micWrap.busy .procDot{display:block;animation:blink 1s infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  .selectors{width:100%;display:flex;flex-direction:column;gap:10px;}
+  .pill{background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    padding:12px 16px;display:flex;align-items:center;justify-content:space-between;}
+  .pill .label{color:var(--muted);font-size:13px;}
+  .pill select{background:transparent;color:var(--text);border:none;font-size:15px;
+    font-weight:700;text-align:end;direction:ltr;outline:none;max-width:60%;}
+  .pill select option{background:var(--panel2);color:var(--text);}
+  .pill .detected{font-weight:700;font-size:15px;color:var(--green);}
+
+  .captionAnchor{width:100%;position:relative;min-height:2px;}
+  .liveCaption{width:min(92vw,460px);background:transparent;
+    border:none;border-radius:16px;overflow:visible;
+    position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);
+    z-index:40;box-shadow:none;touch-action:none;}
+  .dragHandle{width:fit-content;margin:0 auto;text-align:center;color:rgba(255,255,255,.55);
+    font-size:11px;letter-spacing:3px;padding:4px 14px;cursor:grab;user-select:none;
+    background:rgba(0,0,0,.25);border-radius:999px;}
+  .dragHandle:active{cursor:grabbing;}
+  .liveCaption .empty{padding:10px 18px 14px;}
+  .liveRow{padding:8px 4px;transition:opacity .2s ease;}
+  .liveRow.live-updating{opacity:.75;}
+  .liveRow.orig{display:none;}
+  .liveRow .rowTag{display:none;}
+  .liveRow .rowText{font-size:26px;font-weight:800;line-height:1.4;direction:auto;
+    min-height:1.4em;word-break:break-word;text-align:center;color:#fff;
+    text-shadow:0 2px 6px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.7), 0 0 2px rgba(0,0,0,.9);}
+  .liveRow.trans .rowText{color:#fff;}
+  .empty{color:#fff;text-align:center;font-size:15px;padding:6px 0 0;
+    text-shadow:0 2px 6px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.7);}
+
+  .historyToggle{width:100%;text-align:center;color:var(--muted);font-size:12px;
+    background:none;border:none;cursor:pointer;padding:6px 0;font-weight:700;}
+  .transcript{width:100%;max-height:0;overflow-y:auto;transition:max-height .25s ease;
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:0 16px;display:flex;flex-direction:column;gap:14px;}
+  .transcript.open{max-height:38vh;padding:16px;}
+  .entry{border-bottom:1px dashed var(--border);padding-bottom:12px;}
+  .entry:last-child{border-bottom:none;padding-bottom:0;}
+  .entry .orig{color:var(--muted);font-size:13px;margin-bottom:4px;direction:auto;}
+  .entry .trans{color:var(--text);font-size:16px;font-weight:600;direction:auto;}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:10px;
+    border-top:1px solid var(--border);}
+  footer a{color:var(--purple);text-decoration:none;font-weight:700;}
+
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+    background:#1c1f2b;border:1px solid var(--border);color:var(--text);
+    padding:10px 18px;border-radius:10px;font-size:13px;z-index:50;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw;text-align:center;}
+
+  .installBtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;
+    display:none;}
+
+  [dir="ltr"] .pill select{text-align:start;}
+
+  @media (max-width:420px){
+    .micCircle{width:140px;height:140px;}
+    .micCircle svg{width:52px;height:52px;}
+    .micWrap{width:160px;height:160px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img src="./icons/icon-192.png" alt="Tarjiman">
+    <span data-i18n="brandName">ترجمان لايف</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="installBtn" id="btnInstall" data-i18n="install">📲 تثبيت</button>
+    <button class="installBtn" id="btnPip" title="نافذة عائمة فوق كل البرامج (كمبيوتر فقط)" style="display:none;">🪟</button>
+    <button class="installBtn" id="btnPipMobile" title="نافذة عائمة فوق التطبيقات (هاتف)" style="display:none;">🪟</button>
+    <div class="langToggle" id="langToggle">
+      <span data-lang="ar">ARB</span>
+      <span data-lang="en">ENG</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hint" id="hintText" data-i18n="hint">اضغط للبدء بالترجمة الحية</div>
+
+  <div class="micWrap" id="micWrap">
+    <div class="procDot"></div>
+    <button class="micCircle" id="micCircle" aria-label="mic">
+      <svg id="micIcon" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+    </button>
+  </div>
+
+  <div class="selectors">
+    <div class="pill">
+      <span class="label" data-i18n="sourceLangLabel">أتكلم بـ</span>
+      <select id="sourceLangSelect"></select>
+    </div>
+    <div class="pill">
+      <span class="label" data-i18n="targetLabel">الترجمة إلى</span>
+      <select id="targetLangSelect"></select>
+    </div>
+  </div>
+
+  <div class="captionAnchor" id="captionAnchor">
+    <div class="liveCaption" id="liveCaption">
+      <div class="dragHandle" id="dragHandle" title="اسحب لتحريك الترجمة">⠿⠿⠿</div>
+      <div class="liveRow orig" id="liveOrigRow">
+        <div class="rowTag"><span class="dot"></span><span id="liveOrigTag" data-i18n="sourceLabel">اللغة المكتشفة</span></div>
+        <div class="rowText" id="liveOrigText"></div>
+      </div>
+      <div class="liveRow trans" id="liveTransRow">
+        <div class="rowTag"><span class="dot"></span><span data-i18n="targetLabel">الترجمة إلى</span></div>
+        <div class="rowText" id="liveTransText"></div>
+      </div>
+      <div class="empty" id="emptyMsg" data-i18n="emptyMsg">لا توجد ترجمة بعد — اضغط الزر وابدأ الكلام</div>
+      <div id="debugLine" style="display:none;font-size:11px;opacity:.75;padding:2px 18px 8px;direction:ltr;text-align:left;"></div>
+    </div>
+  </div>
+
+  <button class="historyToggle" id="historyToggle" data-i18n="showHistory">📜 السجل السابق</button>
+  <div class="transcript" id="transcript"></div>
+</main>
+
+<canvas id="captionCanvas" width="640" height="220" style="display:none;"></canvas>
+<video id="captionVideo" muted playsinline style="display:none;"></video>
+
+<footer>
+  <span data-i18n="footerText">صُنع بواسطة</span> <a href="#" target="_blank">عمران</a>
+</footer>
+
+<script>
+(function(){
+  try{
+    const qp = new URLSearchParams(location.search);
+    if(qp.get('debug') === '1'){ localStorage.setItem('tarjimanDebug','1'); }
+    if(qp.get('debug') === '0'){ localStorage.removeItem('tarjimanDebug'); }
+  }catch(e){}
+})();
+(function(){
+  const I18N = {
+    ar: {
+      brandName: 'ترجمان لايف',
+      install: '📲 تثبيت',
+      hint: 'اضغط للبدء بالترجمة الحية',
+      hintListening: 'أستمع... اضغط للإيقاف',
+      sourceLabel: 'اللغة المكتشفة',
+      sourceLangLabel: 'أتكلم بـ',
+      targetLabel: 'الترجمة إلى',
+      emptyMsg: 'لا توجد ترجمة بعد — اضغط الزر وابدأ الكلام',
+      footerText: 'صُنع بواسطة',
+      micDenied: 'الرجاء السماح بإذن الميكروفون لاستخدام الترجمة الحية',
+      micNotSupported: 'جهازك أو متصفحك لا يدعم تسجيل الصوت',
+      limitReached: 'وصلت للحد اليومي المجاني، حاول غدًا',
+      networkError: 'خطأ في الاتصال، أعد المحاولة',
+      showHistory: '📜 السجل السابق',
+      hideHistory: '🔼 إخفاء السجل',
+      waitingCaption: 'بانتظار الصوت...',
+    },
+    en: {
+      brandName: 'Tarjiman Live',
+      install: '📲 Install',
+      hint: 'Tap to start live translation',
+      hintListening: 'Listening... tap to stop',
+      sourceLabel: 'Detected language',
+      sourceLangLabel: 'I speak',
+      targetLabel: 'Translate to',
+      emptyMsg: 'No translation yet — tap the button and start speaking',
+      footerText: 'Made by',
+      micDenied: 'Please allow microphone access to use live translation',
+      micNotSupported: 'Your device/browser does not support audio recording',
+      limitReached: 'Daily free limit reached, try again tomorrow',
+      groqBusy: 'Service is briefly busy, retrying...',
+      networkError: 'Connection error, please retry',
+    }
+  };
+
+  const LANGS = [
+    ['ar','العربية · Arabic'],['en','English · إنجليزي'],['fr','Français · فرنسي'],
+    ['es','Español · إسباني'],['de','Deutsch · ألماني'],['it','Italiano · إيطالي'],
+    ['pt','Português · برتغالي'],['ru','Русский · روسي'],['zh','中文 · صيني'],
+    ['ja','日本語 · ياباني'],['ko','한국어 · كوري'],['hi','हिन्दी · هندي'],
+    ['ur','اردو · أردو'],['fa','فارسی · فارسي'],['tr','Türkçe · تركي'],
+    ['nl','Nederlands · هولندي'],['pl','Polski · بولندي'],['sv','Svenska · سويدي'],
+    ['el','Ελληνικά · يوناني'],['he','עברית · عبري'],['th','ไทย · تايلاندي'],
+    ['vi','Tiếng Việt · فيتنامي'],['id','Indonesia · إندونيسي'],['ms','Melayu · ماليزي'],
+    ['bn','বাংলা · بنغالي'],['ta','தமிழ் · تاميلي'],['ml','മലയാളം · مالايالامي'],
+    ['ku','Kurdî · كردي'],['sw','Kiswahili · سواحلي'],['am','አማርኛ · أمهري'],
+    ['uk','Українська · أوكراني'],['ro','Română · روماني'],['hu','Magyar · مجري'],
+    ['cs','Čeština · تشيكي'],['fi','Suomi · فنلندي'],['da','Dansk · دنماركي'],
+    ['no','Norsk · نرويجي'],['sk','Slovenčina · سلوفاكي'],['bg','Български · بلغاري'],
+    ['sr','Српски · صربي'],['hr','Hrvatski · كرواتي'],['lt','Lietuvių · ليتواني'],
+    ['lv','Latviešu · لاتفي'],['et','Eesti · إستوني'],['az','Azərbaycan · أذري'],
+    ['ka','ქართული · جورجي'],['hy','Հայերեն · أرمني'],['km','ខ្មែរ · خميري'],
+    ['lo','ລາວ · لاوي'],['my','မြန်မာ · بورمي'],['ne','नेपाली · نيبالي'],
+    ['si','සිංහල · سنهالي'],['ps','پښتو · بشتوني'],['so','Soomaali · صومالي'],
+    ['ha','Hausa · هاوسا'],['yo','Yorùbá · يوروبا'],['zu','Zulu · زولو'],
+    ['af','Afrikaans · أفريكانية'],['sq','Shqip · ألباني'],['mk','Македонски · مقدوني'],
+    ['mn','Монгол · منغولي'],['tl','Filipino · فلبيني'],
+  ];
+
+  let currentLang = 'ar';
+  let isListening = false;
+  let hasCaptioned = false;
+  let historyOpen = false;
+  let lastDetectedLangLabel = '';
+  function t(key){ return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key; }
+
+  function applyI18n(){
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      el.textContent = t(key);
+    });
+    document.getElementById('hintText').textContent = isListening ? t('hintListening') : t('hint');
+    document.querySelectorAll('#langToggle span').forEach(s => {
+      s.classList.toggle('active', s.getAttribute('data-lang') === currentLang);
+    });
+    if(!hasCaptioned) document.getElementById('emptyMsg').textContent = t('emptyMsg');
+    const histBtn = document.getElementById('historyToggle');
+    if(histBtn) histBtn.textContent = t(historyOpen ? 'hideHistory' : 'showHistory');
+    if(!lastDetectedLangLabel){
+      document.getElementById('liveOrigTag').textContent = t('sourceLabel');
+    }
+  }
+
+  function transcriptHasEntries(){
+    return document.querySelectorAll('#transcript .entry').length > 0;
+  }
+
+  document.getElementById('langToggle').addEventListener('click', (e) => {
+    const span = e.target.closest('span[data-lang]');
+    if(!span) return;
+    currentLang = span.getAttribute('data-lang');
+    localStorage.setItem('tarjiman_ui_lang', currentLang);
+    applyI18n();
+  });
+
+  const savedUiLang = localStorage.getItem('tarjiman_ui_lang');
+  if(savedUiLang === 'ar' || savedUiLang === 'en') currentLang = savedUiLang;
+  else currentLang = (navigator.language || 'ar').startsWith('ar') ? 'ar' : 'en';
+
+  // Populate source language select (default: auto-detect)
+  const sourceSelect = document.getElementById('sourceLangSelect');
+  const autoOpt = document.createElement('option');
+  autoOpt.value = 'auto';
+  autoOpt.textContent = (currentLang === 'ar') ? '🌐 تلقائي (اكتشاف)' : '🌐 Auto-detect';
+  sourceSelect.appendChild(autoOpt);
+  LANGS.forEach(([code, label]) => {
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.textContent = label;
+    sourceSelect.appendChild(opt);
+  });
+  const savedSource = localStorage.getItem('tarjiman_source_lang');
+  sourceSelect.value = (savedSource && (savedSource === 'auto' || LANGS.some(l => l[0] === savedSource)))
+    ? savedSource : (currentLang === 'ar' ? 'ar' : 'en');
+  sourceSelect.addEventListener('change', () => {
+    localStorage.setItem('tarjiman_source_lang', sourceSelect.value);
+  });
+
+  // Populate target language select
+  const targetSelect = document.getElementById('targetLangSelect');
+  LANGS.forEach(([code, label]) => {
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.textContent = label;
+    targetSelect.appendChild(opt);
+  });
+  const savedTarget = localStorage.getItem('tarjiman_target_lang');
+  targetSelect.value = (savedTarget && LANGS.some(l => l[0] === savedTarget)) ? savedTarget
+    : (currentLang === 'ar' ? 'en' : 'ar');
+  targetSelect.addEventListener('change', () => {
+    localStorage.setItem('tarjiman_target_lang', targetSelect.value);
+  });
+
+  applyI18n();
+
+  // ---- Guest id (for daily usage limiting only, nothing sensitive) ----
+  function getGuestId(){
+    let id = localStorage.getItem('tarjiman_guest_id');
+    if(!id){
+      id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      localStorage.setItem('tarjiman_guest_id', id);
+    }
+    return id;
+  }
+
+  // ---- Toast ----
+  let toastTimer = null;
+  function showToast(msg){
+    let el = document.getElementById('toast');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+  }
+
+  // ---- Transcript rendering ----
+  const transcriptEl = document.getElementById('transcript');
+  const MAX_ENTRIES = 60;
+  function addEntry(original, translated){
+    const emptyMsg = document.getElementById('emptyMsg');
+    if(emptyMsg) emptyMsg.remove();
+    const div = document.createElement('div');
+    div.className = 'entry';
+    const o = document.createElement('div');
+    o.className = 'orig';
+    o.textContent = original;
+    const tr = document.createElement('div');
+    tr.className = 'trans';
+    tr.textContent = translated;
+    div.appendChild(o);
+    div.appendChild(tr);
+    transcriptEl.appendChild(div);
+    while(transcriptEl.querySelectorAll('.entry').length > MAX_ENTRIES){
+      transcriptEl.removeChild(transcriptEl.querySelector('.entry'));
+    }
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  }
+
+  // ---- Live caption box (floating, updates in place) ----
+  const liveOrigText = document.getElementById('liveOrigText');
+  const liveTransText = document.getElementById('liveTransText');
+  const liveOrigRow = document.getElementById('liveOrigRow');
+  const liveTransRow = document.getElementById('liveTransRow');
+  const liveOrigTag = document.getElementById('liveOrigTag');
+
+  const LANG_NAMES = {
+    ar:'العربية',en:'English',fr:'Français',es:'Español',de:'Deutsch',it:'Italiano',
+    pt:'Português',ru:'Русский',zh:'中文',ja:'日本語',ko:'한국어',hi:'हिन्दी',ur:'اردو',
+    fa:'فارسی',tr:'Türkçe',nl:'Nederlands',pl:'Polski',sv:'Svenska',el:'Ελληνικά',
+    he:'עברית',th:'ไทย',vi:'Tiếng Việt',id:'Indonesia',ms:'Melayu',bn:'বাংলা',
+    ta:'தமிழ்',ml:'മലയാളം',ku:'Kurdî',sw:'Kiswahili',am:'አማርኛ',uk:'Українська',
+    ro:'Română',hu:'Magyar',cs:'Čeština',fi:'Suomi',da:'Dansk',no:'Norsk',
+  };
+
+  function flashUpdate(el){
+    el.classList.remove('live-updating');
+    void el.offsetWidth; // restart animation
+    el.classList.add('live-updating');
+    setTimeout(() => el.classList.remove('live-updating'), 350);
+  }
+
+  function updateLiveCaption(original, translated, detectedLang){
+    if(!hasCaptioned){
+      hasCaptioned = true;
+      const emptyMsg = document.getElementById('emptyMsg');
+      if(emptyMsg) emptyMsg.style.display = 'none';
+    }
+    liveOrigText.textContent = original;
+    liveTransText.textContent = translated;
+    flashUpdate(liveOrigRow);
+    flashUpdate(liveTransRow);
+    if(detectedLang){
+      lastDetectedLangLabel = LANG_NAMES[detectedLang] || detectedLang.toUpperCase();
+      liveOrigTag.textContent = lastDetectedLangLabel;
+    }
+    addEntry(original, translated);
+  }
+
+  // ---- History toggle ----
+  const historyToggleBtn = document.getElementById('historyToggle');
+  const transcriptWrap = document.getElementById('transcript');
+  historyToggleBtn.addEventListener('click', () => {
+    historyOpen = !historyOpen;
+    transcriptWrap.classList.toggle('open', historyOpen);
+    historyToggleBtn.textContent = t(historyOpen ? 'hideHistory' : 'showHistory');
+  });
+
+  // ---- Floating caption drag (mouse + touch, all devices) ----
+  (function enableDrag(){
+    const box = document.getElementById('liveCaption');
+    const handle = document.getElementById('dragHandle');
+    let dragging = false, offsetX = 0, offsetY = 0;
+
+    function ownerWin(){ return box.ownerDocument.defaultView || window; }
+
+    function clampPosition(x, y){
+      const win = ownerWin();
+      const rect = box.getBoundingClientRect();
+      const maxX = win.innerWidth - rect.width;
+      const maxY = win.innerHeight - rect.height;
+      return { x: Math.min(Math.max(0, x), Math.max(0, maxX)), y: Math.min(Math.max(0, y), Math.max(0, maxY)) };
+    }
+
+    function setPosition(x, y){
+      const pos = clampPosition(x, y);
+      box.style.left = pos.x + 'px';
+      box.style.top = pos.y + 'px';
+      box.style.transform = 'none';
+    }
+
+    function savePosition(){
+      // Only persist position while on the main page (not while floating in a PiP window)
+      if(box.ownerDocument !== document) return;
+      const rect = box.getBoundingClientRect();
+      localStorage.setItem('tarjiman_caption_pos', JSON.stringify({ x: rect.left, y: rect.top }));
+    }
+
+    const saved = localStorage.getItem('tarjiman_caption_pos');
+    if(saved){
+      try{
+        const pos = JSON.parse(saved);
+        requestAnimationFrame(() => setPosition(pos.x, pos.y));
+      } catch(e){}
+    }
+
+    function onDragStart(e){
+      dragging = true;
+      const rect = box.getBoundingClientRect();
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      try{ box.setPointerCapture(e.pointerId); }catch(err){}
+      e.preventDefault();
+    }
+    function onDragMove(e){
+      if(!dragging) return;
+      setPosition(e.clientX - offsetX, e.clientY - offsetY);
+    }
+    function onDragEnd(){
+      if(!dragging) return;
+      dragging = false;
+      savePosition();
+    }
+    // The whole caption box is grabbable and free to move anywhere (handle kept as a visual grip)
+    box.addEventListener('pointerdown', onDragStart);
+    box.addEventListener('pointermove', onDragMove);
+    box.addEventListener('pointerup', onDragEnd);
+    box.addEventListener('pointercancel', onDragEnd);
+    handle.addEventListener('pointerdown', onDragStart);
+    window.addEventListener('resize', () => {
+      if(box.ownerDocument !== document) return;
+      const rect = box.getBoundingClientRect();
+      setPosition(rect.left, rect.top);
+    });
+  })();
+
+  // ---- Floating always-on-top window (desktop Chrome/Edge only) ----
+  (function enablePiP(){
+    const btnPip = document.getElementById('btnPip');
+    const anchor = document.getElementById('captionAnchor');
+    const box = document.getElementById('liveCaption');
+    let pipWindow = null;
+
+    if(!('documentPictureInPicture' in window)) return; // hide button on unsupported browsers (all mobile + Safari/Firefox)
+    btnPip.style.display = 'inline-flex';
+
+    btnPip.addEventListener('click', async () => {
+      if(pipWindow){ pipWindow.close(); return; }
+      try{
+        pipWindow = await documentPictureInPicture.requestWindow({ width: 460, height: 170, disallowReturnToOpener: false });
+      }catch(err){ return; }
+
+      // Copy page styles into the floating window so the caption keeps its look
+      [...document.styleSheets].forEach(sheet => {
+        try{
+          const css = [...sheet.cssRules].map(r => r.cssText).join('\n');
+          const style = document.createElement('style');
+          style.textContent = css;
+          pipWindow.document.head.appendChild(style);
+        }catch(e){
+          if(sheet.href){
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = sheet.href;
+            pipWindow.document.head.appendChild(link);
+          }
+        }
+      });
+      pipWindow.document.documentElement.style.height = '100%';
+      pipWindow.document.body.style.margin = '0';
+      pipWindow.document.body.style.height = '100%';
+      pipWindow.document.body.style.position = 'relative';
+      pipWindow.document.body.style.background = 'transparent';
+      pipWindow.document.body.appendChild(box);
+      // Keep the box freely draggable inside the floating window, same as on the page
+      box.style.position = 'absolute';
+      box.style.transform = 'none';
+      box.style.left = '10px';
+      box.style.top = '10px';
+
+      pipWindow.addEventListener('pagehide', () => {
+        anchor.appendChild(box);
+        const saved = localStorage.getItem('tarjiman_caption_pos');
+        if(saved){
+          try{
+            const pos = JSON.parse(saved);
+            box.style.left = pos.x + 'px';
+            box.style.top = pos.y + 'px';
+          }catch(e){}
+        } else {
+          box.style.left = box.style.top = '';
+          box.style.transform = '';
+        }
+        pipWindow = null;
+      });
+    });
+  })();
+
+  // ---- Mobile Picture-in-Picture (keeps translation visible/alive while switching apps) ----
+  (function enableMobilePiP(){
+    const btnPipMobile = document.getElementById('btnPipMobile');
+    const canvas = document.getElementById('captionCanvas');
+    const video = document.getElementById('captionVideo');
+    const ctx = canvas.getContext('2d');
+    let pipActive = false;
+    let streamStarted = false;
+
+    // Standard video-based PiP is the one supported on Android Chrome (mobile).
+    // Skip entirely if the browser has no PiP support, or if it already offers
+    // the richer documentPictureInPicture window (desktop Chrome/Edge).
+    const supportsStandardPiP = document.pictureInPictureEnabled && !('documentPictureInPicture' in window);
+    if(!supportsStandardPiP) return;
+    btnPipMobile.style.display = 'inline-flex';
+
+    function wrapText(text, maxWidth){
+      const words = text.split(/\s+/);
+      const lines = [];
+      let line = '';
+      words.forEach(w => {
+        const test = line ? line + ' ' + w : w;
+        if(ctx.measureText(test).width > maxWidth && line){
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      });
+      if(line) lines.push(line);
+      return lines;
+    }
+
+    function draw(){
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(5,6,10,0.55)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const text = liveTransText.textContent || (isListening ? '...' : t('emptyMsg'));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 34px Tahoma, Arial, sans-serif';
+      const lines = wrapText(text, canvas.width - 60);
+      const lineHeight = 42;
+      const startY = canvas.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+      lines.slice(0, 4).forEach((ln, i) => {
+        ctx.fillText(ln, canvas.width / 2, startY + i * lineHeight);
+      });
+    }
+
+    // Redraw whenever the caption updates, plus a light interval so the PiP
+    // frame stays fresh even without new captions.
+    const origUpdateLiveCaption = updateLiveCaption;
+    updateLiveCaption = function(original, translated, detectedLang){
+      origUpdateLiveCaption(original, translated, detectedLang);
+      if(pipActive) draw();
+    };
+    setInterval(() => { if(pipActive) draw(); }, 400);
+
+    async function enterPiP(){
+      draw();
+      if(!streamStarted){
+        const stream = canvas.captureStream(6);
+        video.srcObject = stream;
+        streamStarted = true;
+      }
+      try{
+        await video.play();
+        await video.requestPictureInPicture();
+        pipActive = true;
+      }catch(err){ /* user gesture / support issue, ignore silently */ }
+    }
+
+    video.addEventListener('leavepictureinpicture', () => { pipActive = false; });
+
+    btnPipMobile.addEventListener('click', () => {
+      if(document.pictureInPictureElement){
+        document.exitPictureInPicture().catch(() => {});
+      } else {
+        enterPiP();
+      }
+    });
+  })();
+
+  // ---- Recording / captioning loop ----
+  const CHUNK_MS = 3500;
+  const SILENCE_RMS_THRESHOLD = 6; // out of ~0-128 deviation scale
+  let micStream = null;
+  let audioCtx = null, analyser = null, dataArray = null;
+  let maxRmsThisChunk = 0;
+  let lastGroqBusyToast = 0;
+  let volumeSampleTimer = null;
+  let chunkChainActive = false;
+
+  const micCircle = document.getElementById('micCircle');
+  const micWrap = document.getElementById('micWrap');
+
+  function pickMimeType(){
+    for(const cand of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg']){
+      if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(cand)) return cand;
+    }
+    return '';
+  }
+
+  function setupVolumeMonitor(stream){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+      src.connect(analyser);
+      volumeSampleTimer = setInterval(() => {
+        analyser.getByteTimeDomainData(dataArray);
+        let sumSq = 0;
+        for(let i = 0; i < dataArray.length; i++){
+          const dev = dataArray[i] - 128;
+          sumSq += dev * dev;
+        }
+        const rms = Math.sqrt(sumSq / dataArray.length);
+        if(rms > maxRmsThisChunk) maxRmsThisChunk = rms;
+      }, 150);
+    } catch(e){ /* volume monitoring is optional; ignore failures */ }
+  }
+
+  function teardownVolumeMonitor(){
+    if(volumeSampleTimer){ clearInterval(volumeSampleTimer); volumeSampleTimer = null; }
+    if(audioCtx){ try{ audioCtx.close(); }catch(e){} audioCtx = null; }
+    analyser = null; dataArray = null;
+  }
+
+  function blobToBase64(blob){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result).split(',')[1] || '');
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function setDebugLine(text){
+    if(localStorage.getItem('tarjimanDebug') !== '1') return;
+    const dl = document.getElementById('debugLine');
+    if(dl){ dl.style.display = 'block'; dl.textContent = text; }
+  }
+
+  async function sendChunk(blob, mimeType){
+    setDebugLine('debug: sending chunk… size=' + blob.size + 'B mime=' + mimeType);
+    try{
+      const audioBase64 = await blobToBase64(blob);
+      const res = await fetch('/api/caption', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          audioBase64, mimeType,
+          targetLang: targetSelect.value,
+          sourceLang: sourceSelect.value,
+          guestId: getGuestId(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok){
+        if(res.status === 402){ showToast(t('limitReached')); setDebugLine('debug: HTTP 402 limit reached'); stopListening(); return; }
+        if(res.status === 429){
+          const now = Date.now();
+          setDebugLine('debug: HTTP 429 rate-limited, err=' + JSON.stringify(data.error || ''));
+          if(now - lastGroqBusyToast > 15000){
+            lastGroqBusyToast = now;
+            showToast(data.error || (currentLang === 'ar'
+              ? 'كل حسابات الترجمة المجانية مشغولة حاليًا، حاول بعد قليل'
+              : 'All free translation accounts are busy right now, try again shortly'));
+          }
+          return; // keep listening; the toast already told the user why
+        }
+        setDebugLine('debug: HTTP ' + res.status + ' err=' + JSON.stringify(data.error || data));
+        return; // silently skip other transient errors, keep the loop going
+      }
+      if(data.translationError){
+        const now = Date.now();
+        if(now - lastGroqBusyToast > 15000){
+          lastGroqBusyToast = now;
+          showToast(data.translationError);
+        }
+      }
+      if(data.original && data.translated){
+        updateLiveCaption(data.original, data.translated, data.detectedLang);
+      }
+      if(data.debug){
+        setDebugLine('debug: filtered=' + data.debug.filtered +
+          ' noSpeech=' + (+data.debug.avgNoSpeechProb).toFixed(2) +
+          ' logProb=' + (+data.debug.avgLogProb).toFixed(2) +
+          ' raw="' + (data.debug.rawBeforeFilter || '') + '"');
+      } else if(data.original){
+        setDebugLine('debug: ok, original="' + data.original + '"');
+      } else {
+        setDebugLine('debug: no speech captured this chunk (audio below threshold)');
+      }
+    } catch(e){
+      setDebugLine('debug: network/JS error — ' + (e && e.message ? e.message : String(e)));
+    }
+  }
+
+  let lastChunkAttemptAt = 0;
+  let watchdogTimer = null;
+
+  function recordOneChunk(){
+    if(!isListening || !micStream) return;
+    lastChunkAttemptAt = Date.now();
+    setDebugLine('debug: starting new recording cycle…');
+    maxRmsThisChunk = 0;
+    let mediaRecorder;
+    const mimeType = pickMimeType();
+    try{
+      mediaRecorder = mimeType ? new MediaRecorder(micStream, { mimeType }) : new MediaRecorder(micStream);
+    } catch(e){
+      setDebugLine('debug: MediaRecorder create failed — ' + (e && e.message ? e.message : e));
+      showToast(t('micNotSupported'));
+      stopListening();
+      return;
+    }
+    const chunks = [];
+    mediaRecorder.ondataavailable = (e) => { if(e.data && e.data.size > 0) chunks.push(e.data); };
+    mediaRecorder.onerror = (e) => {
+      setDebugLine('debug: MediaRecorder error — ' + (e && e.error ? e.error.message || e.error.name : 'unknown'));
+    };
+    mediaRecorder.onstop = () => {
+      try{
+        if(chunks.length){
+          const blob = new Blob(chunks, { type: mediaRecorder.mimeType || mimeType || 'audio/webm' });
+          if(blob.size > 800) sendChunk(blob, mediaRecorder.mimeType || mimeType);
+        }
+      } catch(e){
+        setDebugLine('debug: onstop handler error — ' + (e && e.message ? e.message : e));
+      } finally {
+        if(isListening){
+          try{ recordOneChunk(); }
+          catch(e){
+            setDebugLine('debug: restart-after-stop failed — ' + (e && e.message ? e.message : e));
+            if(isListening) setTimeout(() => { if(isListening) recordOneChunk(); }, 800);
+          }
+        }
+      }
+    };
+    try{
+      mediaRecorder.start();
+    } catch(e){
+      setDebugLine('debug: MediaRecorder.start() failed — ' + (e && e.message ? e.message : e));
+      // Don't give up: retry the whole cycle shortly instead of silently dying.
+      if(isListening) setTimeout(() => { if(isListening) recordOneChunk(); }, 800);
+      return;
+    }
+    setTimeout(() => {
+      try{
+        if(mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      } catch(e){
+        setDebugLine('debug: stop() call failed — ' + (e && e.message ? e.message : e));
+        if(isListening) setTimeout(() => { if(isListening) recordOneChunk(); }, 800);
+      }
+    }, CHUNK_MS);
+  }
+
+  // Safety net: if no new recording cycle has started for a while while we
+  // should be listening, something silently died — force-restart the loop.
+  function startWatchdog(){
+    if(watchdogTimer) clearInterval(watchdogTimer);
+    watchdogTimer = setInterval(() => {
+      if(!isListening) return;
+      const stalledFor = Date.now() - lastChunkAttemptAt;
+      if(stalledFor > CHUNK_MS * 3){
+        setDebugLine('debug: watchdog restart (stalled ' + Math.round(stalledFor/1000) + 's)');
+        recordOneChunk();
+      }
+    }, 2000);
+  }
+
+  async function startListening(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      showToast(t('micNotSupported'));
+      return;
+    }
+    try{
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
+      });
+    } catch(e){
+      showToast(t('micDenied'));
+      return;
+    }
+    isListening = true;
+    micCircle.classList.add('listening');
+    micWrap.classList.add('busy');
+    document.getElementById('hintText').textContent = t('hintListening');
+    setupVolumeMonitor(micStream);
+    recordOneChunk();
+    startWatchdog();
+  }
+
+  function stopListening(){
+    isListening = false;
+    micCircle.classList.remove('listening');
+    micWrap.classList.remove('busy');
+    document.getElementById('hintText').textContent = t('hint');
+    teardownVolumeMonitor();
+    if(micStream){ micStream.getTracks().forEach(tr => tr.stop()); micStream = null; }
+    if(watchdogTimer){ clearInterval(watchdogTimer); watchdogTimer = null; }
+  }
+
+  micCircle.addEventListener('click', () => {
+    if(isListening) stopListening(); else startListening();
+  });
+
+  // ---- PWA install ----
+  let deferredPrompt = null;
+  const btnInstall = document.getElementById('btnInstall');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    btnInstall.style.display = 'inline-block';
+  });
+  btnInstall.addEventListener('click', async () => {
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.style.display = 'none';
+    } else {
+      showToast(currentLang === 'ar'
+        ? 'من قائمة المتصفح اختر "إضافة إلى الشاشة الرئيسية"'
+        : 'From your browser menu choose "Add to Home Screen"');
+    }
+  });
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
